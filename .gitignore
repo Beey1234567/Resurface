@@ -14,3 +14,7 @@ build/
 
 *.metallib
 *.air
+
+# Testing files
+
+unix/run.sh

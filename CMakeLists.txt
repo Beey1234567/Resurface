@@ -31,7 +31,7 @@ file(GLOB_RECURSE APP_HEADERS CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h"
 )
 
-add_executable(${PROJECT_NAME} ${APP_SOURCES} ${APP_HEADERS})
+add_executable(${PROJECT_NAME} MACOSX_BUNDLE ${APP_SOURCES} ${APP_HEADERS})
 
 # Use lowercase binary name ("resurface") on CLI while keeping project name "Resurface"
 set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "resurface")

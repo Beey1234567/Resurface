@@ -1,0 +1,74 @@
+cmake_minimum_required(VERSION 3.20)
+
+set (CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Minimum macOS deployment version")
+set(CMAKE_OSX_ARCHITECTURES "x86_64;arm64" CACHE STRING "Build architectures for macOS")
+
+project(resurface VERSION 1.0.0 LANGUAGES CXX OBJCXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+set(CMAKE_OBJCXX_STANDARD 17)
+set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
+set(CMAKE_OBJCXX_EXTENSIONS OFF)
+
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+file(GLOB_RECURSE APP_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp",
+
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.mm"
+)
+
+file(GLOB_RECURSE APP_HEADERS CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.hpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h"
+)
+
+add_executable(${PROJECT_NAME} ${APP_SOURCES} ${APP_HEADERS})
+
+target_include_directories(${PROJECT_NAME} PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src"
+)
+
+target_compile_definitions(${PROJECT_NAME} PRIVATE
+    APP_NAME="${PROJECT_NAME}"
+    APP_VERSION="${PROJECT_VERSION}"
+    APP_VERSION_MAJOR="${PROJECT_VERSION_MAJOR}"
+    APP_VERSION_MINOR="${PROJECT_VERSION_MINOR}"
+    APP_VERSION_PATCH="${PROJECT_VERSION_PATCH}"
+)
+
+target_compile_options(${PROJECT_NAME} PRIVATE
+    -Wall
+    -Wextra
+    -fobjc-arc
+)
+
+target_link_libraries(${PROJECT_NAME} PRIVATE
+    "-framework Foundation"
+    "-framework AppKit"
+    "-framework CoreGraphics"
+    "-framework ImageIO"
+    "-framework UniformTypeIdentifiers"
+    "-framework ApplicationServices"
+    "-framework Metal"
+    "-framework MetalKit"
+    "-framework QuartzCore"
+)
+
+file(GLOB_RECURSE METAL_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/shaders/*.metal"
+)
+
+if(METAL_SOURCES)
+    set(SHADER_OUT_DIR "$<TARGET_FILE_DIR:${PROJECT_NAME}>/shaders")
+    add_custom_command(
+        TARGET ${PROJECT_NAME} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${SHADER_OUT_DIR}"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${METAL_SOURCES} "${SHADER_OUT_DIR}"
+        COMMENT "Copying .metal shaders to build output for runtime compilation"
+        VERBATIM
+    )
+endif()

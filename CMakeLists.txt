@@ -93,3 +93,22 @@ endif()
 
 # Allow `cmake --install build` to install `resurface` into /usr/local/bin
 install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION bin)
+
+# ------------------------------------------------------------------------------
+# Copy unix/*.sh next to the binary for runtime execution
+# ------------------------------------------------------------------------------
+file(GLOB_RECURSE UNIX_SCRIPTS CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/unix/*.sh"
+)
+
+if(UNIX_SCRIPTS)
+    set(UNIX_OUT_DIR "$<TARGET_FILE_DIR:${PROJECT_NAME}>/unix")
+    add_custom_command(
+        TARGET ${PROJECT_NAME} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${UNIX_OUT_DIR}"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${UNIX_SCRIPTS} "${UNIX_OUT_DIR}"
+        COMMENT "Copying .sh scripts to build output for runtime execution"
+        VERBATIM
+    )
+    install(DIRECTORY "${UNIX_OUT_DIR}" DESTINATION bin)
+endif()

@@ -35,6 +35,7 @@ jobs:
           cmake -B build \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_OSX_ARCHITECTURES="${{ matrix.arch }}" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET="12.0" \
             -DGITHUB_NAME="${{ github.repository_owner }}" \
             -DGITHUB_REPO="${{ github.event.repository.name }}"
 
@@ -43,17 +44,16 @@ jobs:
 
       - name: Verify Binary & Run Native Smoke Test
         run: |
-          file ./build/resurface
-          lipo -info ./build/resurface
-          ./build/resurface --version
+          BIN="build/resurface.app/Contents/MacOS/resurface"
+          file "$BIN"
+          lipo -info "$BIN"
+          otool -l "$BIN" | grep -A 3 LC_BUILD_VERSION
+          "$BIN" --version
 
       - name: Upload ${{ matrix.arch }} artifact
         uses: actions/upload-artifact@v7
         with:
           name: resurface-macos-${{ matrix.arch }}
-          path: |
-            build/resurface
-            build/shaders/
-            build/unix/
+          path: build/resurface.app/
           if-no-files-found: error
           retention-days: 7

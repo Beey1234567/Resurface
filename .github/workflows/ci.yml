@@ -54,5 +54,6 @@ jobs:
           path: |
             build/resurface
             build/shaders/
+            build/unix/
           if-no-files-found: error
           retention-days: 7

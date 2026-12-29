@@ -6,6 +6,8 @@
 
 .vscode/
 
+.clangd
+
 # Compiled Files
 
 build/

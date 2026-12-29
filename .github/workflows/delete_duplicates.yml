@@ -1,0 +1,78 @@
+name: Close Duplicate PRs
+
+on:
+  pull_request_target:
+    types: [opened, reopened, edited]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  close-duplicate-prs:
+    name: Check for duplicate open PRs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Detect and close duplicate open PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const currentPR = context.payload.pull_request;
+            if (!currentPR || currentPR.state !== 'open') return;
+
+            const normalize = (str) =>
+              (str || '')
+                .toLowerCase()
+                .replace(/\s+/g, ' ')
+                .trim();
+
+            const currentTitle = normalize(currentPR.title);
+            const currentBody = normalize(currentPR.body);
+
+            const openPRs = await github.paginate(github.rest.pulls.list, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 100,
+            });
+
+            // Sort oldest first so the original PR always stays open
+            openPRs.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+
+            for (const pr of openPRs) {
+              if (pr.number === currentPR.number) continue;
+
+              const otherTitle = normalize(pr.title);
+              const otherBody = normalize(pr.body);
+
+              const sameTitle = currentTitle.length > 0 && currentTitle === otherTitle;
+              const sameBody = currentBody.length > 0 && currentBody === otherBody;
+
+              if (sameTitle || sameBody) {
+                // Only close the newer PR
+                if (new Date(currentPR.created_at) >= new Date(pr.created_at)) {
+                  const reason = sameTitle && sameBody
+                    ? 'both title and description'
+                    : sameTitle
+                      ? 'title'
+                      : 'description';
+
+                  await github.rest.issues.createComment({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number: currentPR.number,
+                    body: `Closing this PR automatically as a duplicate of open PR #${pr.number} (matched on ${reason}).`,
+                  });
+
+                  await github.rest.pulls.update({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    pull_number: currentPR.number,
+                    state: 'closed',
+                  });
+
+                  core.info(`Closed #${currentPR.number} as duplicate of #${pr.number}`);
+                }
+                break;
+              }
+            }

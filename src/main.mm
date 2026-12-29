@@ -1,6 +1,6 @@
 #import <AppKit/AppKit.h>
+#import "ScreenRegistry.hpp"
 #import "Titlescreen.hpp"
-#import "Mainscreen.hpp"
 #include <iostream>
 #include <string>
 
@@ -9,6 +9,28 @@
 @end
 
 @implementation ResurfaceAppDelegate
+
+- (void)navigateToScreen:(const std::string&)screenName {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSWindow* activeWindow = [NSApp mainWindow] ?: [NSApp keyWindow] ?: self.window;
+        if (!activeWindow) return;
+
+        auto& registry = getScreenRegistry();
+        auto it = registry.find(screenName);
+        if (it == registry.end()) {
+            std::cerr << "[Resurface] Screen not found in src/: " << screenName << "\n";
+            return;
+        }
+
+        NSViewController* nextVC = it->second();
+        if (!nextVC) return;
+
+        // Update window title to match the requested screen name
+        activeWindow.title = [NSString stringWithFormat:@"%s - %s", APP_NAME, screenName.c_str()];
+        activeWindow.contentViewController = nextVC;
+        [activeWindow makeFirstResponder:nextVC.view];
+    });
+}
 
 - (void)applicationDidFinishLaunching:(NSNotification*)notification {
     (void)notification;
@@ -19,23 +41,17 @@
                             | NSWindowStyleMaskMiniaturizable
                             | NSWindowStyleMaskResizable;
 
-    self.window = [ [NSWindow alloc] initWithContentRect:frame
-                                               styleMask:style
-                                                 backing:NSBackingStoreBuffered
-                                                   defer:NO];
+    self.window = [[NSWindow alloc] initWithContentRect:frame
+                                              styleMask:style
+                                                backing:NSBackingStoreBuffered
+                                                  defer:NO];
 
     self.window.title = @(APP_NAME);
     [self.window center];
 
-    self.window.contentViewController = createTitleScreenController([]() {
-        dispatch_async(dispatch_get_main_queue(),  ^{
-            NSWindow* activeWindow = [NSApp mainWindow] ?: [NSApp keyWindow];
-            if (!activeWindow) return;
-
-            NSViewController* mainVC = createMainScreenController();
-            activeWindow.contentViewController = mainVC;
-            [activeWindow makeFirstResponder:mainVC.view];
-        });
+    // Pass the callback that takes the target screen/window name as its first argument
+    self.window.contentViewController = createTitleScreenController([self](const std::string& targetScreen) {
+        [self navigateToScreen:targetScreen];
     });
 
     [self.window makeKeyAndOrderFront:nil];
@@ -62,7 +78,7 @@ int main(int argc, const char* argv[]) {
         NSApplication* app = [NSApplication sharedApplication];
         [app setActivationPolicy:NSApplicationActivationPolicyRegular];
 
-        ResurfaceAppDelegate* delegate = [ [ResurfaceAppDelegate alloc] init];
+        ResurfaceAppDelegate* delegate = [[ResurfaceAppDelegate alloc] init];
         app.delegate = delegate;
         [app run];
     }

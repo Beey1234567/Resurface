@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test-macos:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS ARM64 (Apple Silicon)
+            os: macos-latest
+            arch: arm64
+          - name: macOS x86_64 (Intel)
+            os: macos-15-intel
+            arch: x86_64
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Configure CMake (${{ matrix.arch }})
+        run: |
+          cmake -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="${{ matrix.arch }}" \
+            -DGITHUB_NAME="${{ github.repository_owner }}" \
+            -DGITHUB_REPO="${{ github.event.repository.name }}"
+
+      - name: Build Resurface
+        run: cmake --build build --config Release -j$(sysctl -n hw.ncpu)
+
+      - name: Verify Binary & Run Native Smoke Test
+        run: |
+          file ./build/resurface
+          lipo -info ./build/resurface
+          ./build/resurface --version
+
+      - name: Upload ${{ matrix.arch }} artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: resurface-macos-${{ matrix.arch }}
+          path: |
+            build/resurface
+            build/shaders/
+          if-no-files-found: error
+          retention-days: 7

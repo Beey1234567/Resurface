@@ -54,6 +54,7 @@ int main(int argc, const char* argv[]) {
         std::string arg = argv[i];
         if (arg == "--version" || arg == "-v") {
             std::cout << APP_NAME << " v" << APP_VERSION << " (" << APP_GITHUB_URL << ")\n";
+            return 0;
         }
     }
 

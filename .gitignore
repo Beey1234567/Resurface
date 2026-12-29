@@ -5,3 +5,10 @@
 # VSCode Preferences
 
 .vscode/
+
+# Compiled Files
+
+build/
+
+*.metallib
+*.air

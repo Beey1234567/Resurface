@@ -1,9 +1,11 @@
 #import <AppKit/AppKit.h>
 #import "Titlescreen.hpp"
+#include <functional>
+#include <string>
 #include <utility>
 
 @interface TitleScreenView : NSView
-@property (nonatomic, assign) TitleContinueCallback onInteract;
+@property (nonatomic) TitleContinueCallback onInteract;
 @end
 
 @implementation TitleScreenView
@@ -12,28 +14,17 @@
     return YES;
 }
 
-- (void)mouseDown:(NSEvent*)event {
-    (void)event;
+// Call [self triggerContinue] from your button's action once you add it
+- (void)triggerContinue {
     if (self.onInteract) {
-        self.onInteract();
+        self.onInteract("Mainscreen");
     }
-}
-
-- (void)keyDown:(NSEvent*)event {
-    unsigned short keyCode = event.keyCode;
-    if (keyCode == 36 || keyCode == 49) { // Return or Space
-        if (self.onInteract) {
-            self.onInteract();
-        }
-        return;
-    }
-    [super keyDown:event];
 }
 
 @end
 
 @interface TitleScreenViewController : NSViewController
-@property (nonatomic, assign) TitleContinueCallback onContinue;
+@property (nonatomic) TitleContinueCallback onContinue;
 @end
 
 @implementation TitleScreenViewController

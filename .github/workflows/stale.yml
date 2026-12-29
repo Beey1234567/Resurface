@@ -1,0 +1,27 @@
+name: Close Stale Issues & PRs
+
+on:
+  schedule:
+    # Runs once a day at 08:00 UTC
+    - cron: '0 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@v11
+        with:
+          days-before-stale: 60
+          days-before-close: 14
+          stale-issue-message: 'This issue has been inactive for 60 days and is marked stale. Comment to keep it open, or it will close in 14 days.'
+          stale-pr-message: 'This pull request has been inactive for 60 days and is marked stale. Update or comment to keep it open, or it will close in 14 days.'
+          close-issue-message: 'Closed due to inactivity. Feel free to reopen if this is still reproducible on the latest build.'
+          close-pr-message: 'Closed due to inactivity. Feel free to reopen when ready to continue.'
+          exempt-issue-labels: 'pinned,security,bug'
+          exempt-pr-labels: 'pinned,work-in-progress'
+          operations-per-run: 30
